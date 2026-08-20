@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Songbook Acustico & Stage Tool</title>
+
+    <style>
+        :root {
+            --card-font-size: 15px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 10px 50px 10px 10px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #ff9800;
+            margin: 5px 0 10px 0;
+            font-size: 19px;
+        }
+
+        /* BARRA STRUMENTI STAGE */
+        .stage-tools {
+            background-color: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .tool-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tool-btn {
+            background-color: #2a2a2a;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 5px;
+            padding: 5px 8px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            outline: none;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .tool-btn.active {
+            background-color: #4caf50;
+            color: #fff;
+            border-color: #4caf50;
+        }
+
+        .metro-flash {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #ff9800;
+            opacity: 0.2;
+            transition: opacity 0.05s ease;
+        }
+
+        /* PANEL ACCORDATORE & NUOVA CANZONE */
+        .stage-panel {
+            display: none;
+            background-color: #1e1e1e;
+            border: 1px solid #03a9f4;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        /* ACCORDATORE GRAFICO */
+        .tuner-display {
+            background-color: #121212;
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid #333;
+            margin-bottom: 10px;
+        }
+
+        .tuner-note {
+            font-size: 42px;
+            font-weight: bold;
+            color: #888;
+            margin: 5px 0;
+            font-family: monospace;
+        }
+
+        .tuner-freq {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+
+        .tuner-meter-bg {
+            height: 16px;
+            background-color: #2a2a2a;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        .tuner-center-mark {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background-color: #ff9800;
+            transform: translateX(-50%);
+            z-index: 2;
+        }
+
+        .tuner-needle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 8px;
+            border-radius: 4px;
+            background-color: #ff3d00;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: left 0.1s ease, background-color 0.1s ease;
+            z-index: 3;
+        }
+
+        .tuner-status {
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 8px;
+            color: #aaa;
+        }
+
+        .tuning-ref-notes {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #03a9f4;
+        }
+
+        .stage-panel input, .stage-panel select {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 6px;
+            border-radius: 5px;
+            border: 1px solid #444;
+            background-color: #2a2a2a;
+            color: #fff;
+            box-sizing: border-box;
+            font-size: 12px;
+        }
+
+        /* FILTRI E SCHEDE */
+        .filter-tabs, .lang-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .tab-btn, .lang-btn {
+            flex: 1;
+            padding: 8px 4px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background-color: #1e1e1e;
+            color: #aaa;
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+            text-align: center;
+            outline: none;
+        }
+
+        .tab-btn.active { background-color: #ff9800; color: #121212; border-color: #ff9800; }
+        .tab-btn.fav-tab.active { background-color: #ffb74d; color: #121212; }
+        .tab-btn.setlist-tab.active { background-color: #e91e63; color: #fff; border-color: #e91e63; }
+
+        .lang-btn[data-lang="all"].active { background-color: #fff; color: #121212; border-color: #fff; }
+        .lang-btn[data-lang="it"].active { background-color: #ff9800; color: #121212; border-color: #ff9800; }
+        .lang-btn[data-lang="for"].active { background-color: #03a9f4; color: #121212; border-color: #03a9f4; }
+
+        .search-box, .artist-select {
+            width: 100%;
+            padding: 10px;
+            font-size: 13px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background-color: #1e1e1e;
+            color: #fff;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .artist-select { color: #ff9800; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
+
+        /* SCHEDA CANZONE */
+        .section-header {
+            font-size: 15px;
+            font-weight: bold;
+            margin: 18px 0 10px 0;
+            padding-bottom: 4px;
+        }
+        .header-it { color: #ff9800; border-bottom: 2px solid #ff9800; }
+        .header-for { color: #03a9f4; border-bottom: 2px solid #03a9f4; }
+
+        .song-card {
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .song-card.card-it { border-left: 4px solid #ff9800; }
+        .song-card.card-for { border-left: 4px solid #03a9f4; }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .song-title {
+            font-size: var(--card-font-size);
+            font-weight: bold;
+            color: #fff;
+            padding-right: 8px;
+        }
+
+        .action-stars {
+            display: flex;
+            gap: 6px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+            color: #555;
+            outline: none;
+        }
+
+        .fav-star.active { color: #ffb74d; }
+        .setlist-icon.active { color: #e91e63; }
+
+        .song-artist {
+            font-size: calc(var(--card-font-size) - 3px);
+            color: #aaa;
+            margin-bottom: 8px;
+        }
+
+        /* PULSANTI */
+        .button-group { display: flex; flex-direction: column; gap: 6px; }
+        .button-row { display: flex; align-items: center; gap: 6px; }
+        .row-label { font-size: 11px; font-weight: bold; color: #888; width: 65px; flex-shrink: 0; }
+        .btn-container { display: flex; gap: 6px; flex: 1; }
+
+        .btn {
+            flex: 1;
+            padding: 6px 2px;
+            text-align: center;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: calc(var(--card-font-size) - 4px);
+            box-sizing: border-box;
+        }
+
+        .card-it .btn-primary { background-color: #ff9800; color: #121212; }
+        .card-for .btn-primary { background-color: #03a9f4; color: #121212; }
+        .btn-secondary { background-color: #2a2a2a; color: #bbb; border: 1px solid #444; }
+        .card-it .btn-tab { background-color: #2a2a2a; color: #ff9800; border: 1px solid #ff9800; }
+        .card-for .btn-tab { background-color: #2a2a2a; color: #03a9f4; border: 1px solid #03a9f4; }
+        .btn-singer { background-color: #00897b; color: #ffffff; }
+
+        /* INDICE ALFABETICO LATERALE */
+        .alphabet-nav-container {
+            position: fixed;
+            right: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: row;
+            gap: 4px;
+            z-index: 1000;
+            background-color: rgba(18, 18, 18, 0.95);
+            padding: 6px 3px;
+            border-radius: 6px;
+            border: 1px solid #333;
+        }
+
+        .alphabet-column { display: flex; flex-direction: column; align-items: center; }
+        .col-header { font-size: 10px; font-weight: bold; margin-bottom: 3px; color: #fff; }
+        .alphabet-column .links-container { display: flex; flex-direction: column; align-items: center; }
+        .alphabet-column a {
+            color: #ff9800;
+            text-decoration: none;
+            font-size: 8.5px;
+            font-weight: bold;
+            padding: 0px 2px;
+            line-height: 1.15;
+            font-family: monospace;
+        }
+        .alphabet-column.foreign a { color: #03a9f4; }
+    </style>
+</head>
+<body>
+
+    <!-- NAVIGAZIONE ALFABETICA -->
+    <div class="alphabet-nav-container" id="alphabetNav">
+        <div class="alphabet-column">
+            <span class="col-header" style="color: #ff9800;">IT</span>
+            <div id="nav-it" class="links-container"></div>
+        </div>
+        <div class="alphabet-column foreign">
+            <span class="col-header" style="color: #03a9f4;">ES</span>
+            <div id="nav-for" class="links-container"></div>
+        </div>
+    </div>
+
+    <h1>🎸 Songbook & Stage Tool</h1>
+
+    <!-- BARRA STRUMENTI DA PALCO -->
+    <div class="stage-tools">
+        <div class="tool-group">
+            <button id="wakeBtn" class="tool-btn" onclick="toggleWakeLock()">💡 Schermo Attivo</button>
+            <button class="tool-btn" onclick="changeZoom(-1)">A-</button>
+            <button class="tool-btn" onclick="changeZoom(1)">A+</button>
+        </div>
+
+        <div class="tool-group">
+            <div id="metroFlash" class="metro-flash"></div>
+            <button id="metroPlayBtn" class="tool-btn" onclick="toggleMetronome()">▶️ BPM</button>
+            <input type="range" id="bpmRange" min="40" max="220" value="120" style="width: 60px;" oninput="updateBpm(this.value)">
+            <span id="bpmVal" style="font-size: 11px; font-weight: bold; min-width: 22px;">120</span>
+        </div>
+
+        <div class="tool-group">
+            <button id="tunerBtn" class="tool-btn" style="background-color: #03a9f4; color: #121212; border: none;" onclick="toggleTunerPanel()">🎯 Accordatore</button>
+            <button class="tool-btn" style="background-color: #ff9800; color: #121212; border: none;" onclick="toggleAddPanel()">➕ Nuova</button>
+        </div>
+    </div>
+
+    <!-- PANEL ACCORDATORE GRAFICO VIA MICROFONO -->
+    <div id="tunerPanel" class="stage-panel">
+        <div style="font-weight: bold; font-size: 13px; margin-bottom: 8px; color: #03a9f4;">🎙️ Accordatore Cromatico a Microfono</div>
+        
+        <div class="tuner-display">
+            <div id="tunerNote" class="tuner-note">--</div>
+            <div id="tunerFreq" class="tuner-freq">Plettra una corda...</div>
+            <div class="tuner-meter-bg">
+                <div class="tuner-center-mark"></div>
+                <div id="tunerNeedle" class="tuner-needle"></div>
+            </div>
+            <div id="tunerStatus" class="tuner-status">Microfono in attesa...</div>
+        </div>
+
+        <select id="tuningSelectPreset" onchange="updateTuningRefDisplay()">
+            <option value="Standard (E A D G B E)">E Standard (E A D G B E)</option>
+            <option value="Drop D (D A D G B E)">Drop D (D A D G B E)</option>
+            <option value="Half Step Down (Eb Ab Db Gb Bb Eb)">Half Step Down / Eb</option>
+            <option value="Full Step Down (D G C F A D)">Full Step Down / D Std</option>
+            <option value="Drop C (C G C F A D)">Drop C (C G C F A D)</option>
+            <option value="Open D (D A D F# A D)">Open D (D A D F# A D)</option>
+        </select>
+        <div id="tuningRefNotes" class="tuning-ref-notes">Riferimento: E2 - A2 - D3 - G3 - B3 - E4</div>
+    </div>
+
+    <!-- PANEL NUOVA CANZONE -->
+    <div id="addSongPanel" class="stage-panel" style="border-color: #ff9800;">
+        <div style="font-weight: bold; font-size: 12px; margin-bottom: 6px; color: #ff9800;">Aggiungi Canzone al Songbook</div>
+        <input type="text" id="newTitle" placeholder="Titolo Canzone...">
+        <input type="text" id="newArtist" placeholder="Artista...">
+        <select id="newLang">
+            <option value="it">🇮🇹 Musica Italiana</option>
+            <option value="for">🌎 Musica Straniera</option>
+        </select>
+        <div style="display: flex; gap: 6px; margin-top: 4px;">
+            <button class="tool-btn" style="flex:1; background-color: #4caf50;" onclick="saveCustomSong()">Salva</button>
+            <button class="tool-btn" style="flex:1;" onclick="toggleAddPanel()">Annulla</button>
+        </div>
+    </div>
+
+    <!-- TAB FILTRI -->
+    <div class="filter-tabs">
+        <button id="tabAll" class="tab-btn active" onclick="setMainFilter('all')">📚 Tutti (<span id="allCount">0</span>)</button>
+        <button id="tabFav" class="tab-btn fav-tab" onclick="setMainFilter('fav')">⭐ Preferiti (<span id="favCount">0</span>)</button>
+        <button id="tabSetlist" class="tab-btn setlist-tab" onclick="setMainFilter('setlist')">📋 Scaletta (<span id="setlistCount">0</span>)</button>
+    </div>
+
+    <div class="lang-tabs">
+        <button id="langAll" class="lang-btn active" data-lang="all" onclick="setLangFilter('all')">🌐 Tutte</button>
+        <button id="langIt" class="lang-btn" data-lang="it" onclick="setLangFilter('it')">🇮🇹 Italiane (<span id="itCount">0</span>)</button>
+        <button id="langFor" class="lang-btn" data-lang="for" onclick="setLangFilter('for')">🌎 Straniere (<span id="forCount">0</span>)</button>
+    </div>
+
+    <input type="text" id="searchInput" class="search-box" placeholder="🔍 Cerca canzone o artista..." onkeyup="filterSongs()">
+
+    <select id="artistSelect" class="artist-select" onchange="filterSongs()">
+        <option value="">🎤 Tutti gli Artisti (Mostra Tutti)</option>
+    </select>
+
+    <div id="songList"></div>
+
+    <script>
+        const initialItalianSongs = [
+            { title: "50 Special", artist: "Lùnapop" },
+            { title: "Acida", artist: "Prozac+" },
+            { title: "Albachiara", artist: "Vasco Rossi" },
+            { title: "C'era un Ragazzo Che Come Me", artist: "Gianni Morandi" },
+            { title: "Cercavo Amore", artist: "Emma" },
+            { title: "Certe Notti", artist: "Ligabue" },
+            { title: "Ci Vuole un Fisico Bestiale", artist: "Luca Carboni" },
+            { title: "Dedicato a Te", artist: "Le Vibrazioni" },
+            { title: "Estate", artist: "Negramaro" },
+            { title: "Felicità", artist: "Al Bano e Romina Power" },
+            { title: "Gli Anni", artist: "883" },
+            { title: "Io Ho In Mente Te", artist: "Equipe 84" },
+            { title: "Io Vagabondo", artist: "Nomadi" },
+            { title: "Italodisco", artist: "The Kolors" },
+            { title: "La Canzone del Sole", artist: "Lucio Battisti" },
+            { title: "La Tua Ragazza Sempre", artist: "Irene Grandi" },
+            { title: "Laura Non C'è", artist: "Nek" },
+            { title: "Mentre Tutto Scorre", artist: "Negramaro" },
+            { title: "Non C'è Più Niente da Fare", artist: "Bobby Solo" },
+            { title: "Parole Parole", artist: "Mina" },
+            { title: "Piccola Stella Senza Cielo", artist: "Ligabue" },
+            { title: "Qualcosa di Grande", artist: "Lùnapop" },
+            { title: "Sapore di Sale", artist: "Gino Paoli" },
+            { title: "Se Telefonando", artist: "Mina" },
+            { title: "Tre Minuti", artist: "Negramaro" },
+            { title: "Tutta l'Italia", artist: "Gabry Ponte" },
+            { title: "Un Giorno Migliore", artist: "Lùnapop" },
+            { title: "Un'Avventura", artist: "Lucio Battisti" },
+            { title: "Vent'anni", artist: "Måneskin" }
+        ];
+
+        const initialForeignSongs = [
+            { title: "45", artist: "Shinedown" },
+            { title: "A Song for the Lovers", artist: "Richard Ashcroft" },
+            { title: "A Tout Le Monde", artist: "Megadeth" },
+            { title: "Angie", artist: "The Rolling Stones" },
+            { title: "Basket Case", artist: "Green Day" },
+            { title: "Behind Blue Eyes", artist: "Limp Bizkit" },
+            { title: "Blackbird", artist: "Alter Bridge" },
+            { title: "Blackened Waters", artist: "Black Label Society" },
+            { title: "California Dreamin'", artist: "The Mamas & The Papas" },
+            { title: "Closer", artist: "Lacuna Coil" },
+            { title: "Comfortably Numb", artist: "Pink Floyd" },
+            { title: "Complicated", artist: "Avril Lavigne" },
+            { title: "Disarm", artist: "Smashing Pumpkins" },
+            { title: "Don't Cry", artist: "Guns N' Roses" },
+            { title: "Drive", artist: "Incubus" },
+            { title: "Dust in the Wind", artist: "Kansas" },
+            { title: "Everlong", artist: "Foo Fighters" },
+            { title: "Give You What You Like", artist: "Avril Lavigne" },
+            { title: "God Was Never On Your Side", artist: "Motörhead" },
+            { title: "Good Day To Die", artist: "Exodus" },
+            { title: "Hey Hey, My My (Into the Black)", artist: "Neil Young" },
+            { title: "Hey Joe", artist: "Jimi Hendrix" },
+            { title: "Holiday", artist: "Green Day" },
+            { title: "Hotel California", artist: "Eagles" },
+            { title: "House of the Rising Sun", artist: "The Animals" },
+            { title: "How You Remind Me", artist: "Nickelback" },
+            { title: "I Am Mine", artist: "Pearl Jam" },
+            { title: "Ignorance", artist: "Paramore" },
+            { title: "Ironic", artist: "Alanis Morissette" },
+            { title: "Is This Love", artist: "Whitesnake" },
+            { title: "Karma Police", artist: "Radiohead" },
+            { title: "Kiss Me I'm Bleeding", artist: "Co-Pilot" },
+            { title: "Last Kiss", artist: "Pearl Jam" },
+            { title: "Little Wing", artist: "Jimi Hendrix" },
+            { title: "More Than Words", artist: "Extreme" },
+            { title: "My Favorite Mistake", artist: "Sheryl Crow" },
+            { title: "My Own Prison", artist: "Creed" },
+            { title: "My Sacrifice", artist: "Creed" },
+            { title: "Naked", artist: "Avril Lavigne" },
+            { title: "Nobody's Home", artist: "Avril Lavigne" },
+            { title: "Nothing Else Matters", artist: "Metallica" },
+            { title: "Nutshell", artist: "Alice in Chains" },
+            { title: "Outside", artist: "Staind" },
+            { title: "Paranoid Android", artist: "Radiohead" },
+            { title: "Patience", artist: "Guns N' Roses" },
+            { title: "Plush", artist: "Stone Temple Pilots" },
+            { title: "Snuff", artist: "Corey Taylor" },
+            { title: "Someday", artist: "Nickelback" },
+            { title: "Sonnet", artist: "The Verve" },
+            { title: "Spellbound", artist: "Lacuna Coil" },
+            { title: "Street Spirit (Fade Out)", artist: "Radiohead" },
+            { title: "Sweet Child O' Mine", artist: "Guns N' Roses" },
+            { title: "Take Me Away", artist: "Avril Lavigne" },
+            { title: "That I Would Be Good", artist: "Alanis Morissette" },
+            { title: "The Reason", artist: "Hoobastank" },
+            { title: "Today", artist: "Smashing Pumpkins" },
+            { title: "Wanted Dead or Alive", artist: "Bon Jovi" },
+            { title: "Wasted Years", artist: "Iron Maiden" },
+            { title: "Wasting Love", artist: "Iron Maiden" },
+            { title: "What the Hell", artist: "Avril Lavigne" },
+            { title: "Wicked Game", artist: "Stone Sour" },
+            { title: "Wild World", artist: "Mr. Big" },
+            { title: "Wonderwall", artist: "Oasis" },
+            { title: "Yellow", artist: "Coldplay" }
+        ];
+
+        let italianSongs = [...initialItalianSongs];
+        let foreignSongs = [...initialForeignSongs];
+
+        let activeMainFilter = 'all';
+        let selectedLang = 'all';
+        let currentZoom = 15;
+
+        // --- ACCORDATORE MICROFONICO CROMATICO ---
+        let tunerMicStream = null;
+        let tunerAudioCtx = null;
+        let tunerAnalyser = null;
+        let isTunerActive = false;
+        let tunerAnimId = null;
+
+        const noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+        function toggleTunerPanel() {
+            const panel = document.getElementById('tunerPanel');
+            const isVisible = panel.style.display === 'block';
+            
+            if (isVisible) {
+                panel.style.display = 'none';
+                stopMicTuner();
+            } else {
+                panel.style.display = 'block';
+                document.getElementById('addSongPanel').style.display = 'none';
+                startMicTuner();
+            }
+        }
+
+        function updateTuningRefDisplay() {
+            const val = document.getElementById('tuningSelectPreset').value;
+            document.getElementById('tuningRefNotes').textContent = "Note: " + val;
+        }
+
+        async function startMicTuner() {
+    try {
+        tunerMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        
+        // Supporto per i vari browser
+        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+        tunerAudioCtx = new AudioCtxClass();
+
+        // FORZA IL RESUME DELL'AUDIO CONTEXT PER MOBILE
+        if (tunerAudioCtx.state === 'suspended') {
+            await tunerAudioCtx.resume();
+        }
+
+        tunerAnalyser = tunerAudioCtx.createAnalyser();
+        tunerAnalyser.fftSize = 2048;
+
+        const source = tunerAudioCtx.createMediaStreamSource(tunerMicStream);
+        source.connect(tunerAnalyser);
+
+        isTunerActive = true;
+        document.getElementById('tunerStatus').textContent = "Ascolto in corso...";
+        processAudioTuner();
+    } catch (err) {
+        alert("Impossibile accedere al microfono. Verifica di essere su un sito HTTPS e di aver concesso i permessi.");
+        document.getElementById('tunerStatus').textContent = "Errore Accesso Microfono";
+    }
+}
+
+        function stopMicTuner() {
+            isTunerActive = false;
+            if (tunerAnimId) cancelAnimationFrame(tunerAnimId);
+            if (tunerMicStream) {
+                tunerMicStream.getTracks().forEach(track => track.stop());
+                tunerMicStream = null;
+            }
+            if (tunerAudioCtx) {
+                tunerAudioCtx.close();
+                tunerAudioCtx = null;
+            }
+            document.getElementById('tunerNote').textContent = "--";
+            document.getElementById('tunerNote').style.color = "#888";
+            document.getElementById('tunerFreq').textContent = "Plettra una corda...";
+            document.getElementById('tunerNeedle').style.left = "50%";
+            document.getElementById('tunerNeedle').style.backgroundColor = "#ff3d00";
+        }
+
+        function processAudioTuner() {
+            if (!isTunerActive) return;
+
+            const buffer = new Float32Array(tunerAnalyser.fftSize);
+            tunerAnalyser.getFloatTimeDomainData(buffer);
+
+            const freq = autoCorrelate(buffer, tunerAudioCtx.sampleRate);
+
+            if (freq !== -1) {
+                const noteNum = 12 * (Math.log(freq / 440) / Math.log(2)) + 69;
+                const roundedNote = Math.round(noteNum);
+                const noteIndex = roundedNote % 12;
+                const noteName = noteNames[noteIndex];
+                const octave = Math.floor(roundedNote / 12) - 1;
+
+                const expectedFreq = 440 * Math.pow(2, (roundedNote - 69) / 12);
+                const cents = Math.floor(1200 * Math.log(freq / expectedFreq) / Math.log(2));
+
+                // UI UPDATE
+                const noteEl = document.getElementById('tunerNote');
+                const freqEl = document.getElementById('tunerFreq');
+                const needleEl = document.getElementById('tunerNeedle');
+                const statusEl = document.getElementById('tunerStatus');
+
+                noteEl.textContent = `${noteName}${octave}`;
+                freqEl.textContent = `${freq.toFixed(1)} Hz (${cents > 0 ? '+' : ''}${cents} cents)`;
+
+                // Posizione Ago (-50 cents = 0%, 0 cents = 50%, +50 cents = 100%)
+                let clampedCents = Math.max(-50, Math.min(50, cents));
+                let percentage = 50 + clampedCents;
+                needleEl.style.left = `${percentage}%`;
+
+                if (Math.abs(cents) <= 4) {
+                    noteEl.style.color = "#4caf50"; // Verde OK
+                    needleEl.style.backgroundColor = "#4caf50";
+                    statusEl.textContent = "ACCORDATO! ✅";
+                    statusEl.style.color = "#4caf50";
+                } else if (cents < 0) {
+                    noteEl.style.color = "#ff9800"; // Calante
+                    needleEl.style.backgroundColor = "#ff9800";
+                    statusEl.textContent = "CALANTE (Stringi ↗️)";
+                    statusEl.style.color = "#ff9800";
+                } else {
+                    noteEl.style.color = "#ff3d00"; // Crescente
+                    needleEl.style.backgroundColor = "#ff3d00";
+                    statusEl.textContent = "CRESCENTE (Allenta ↘️)";
+                    statusEl.style.color = "#ff3d00";
+                }
+            }
+
+            tunerAnimId = requestAnimationFrame(processAudioTuner);
+        }
+
+        // Algoritmo di Autocorrelazione per trovare la Frequenza Fondamentale
+        function autoCorrelate(buf, sampleRate) {
+            let SIZE = buf.length;
+            let rms = 0;
+
+            for (let i = 0; i < SIZE; i++) {
+                let val = buf[i];
+                rms += val * val;
+            }
+            rms = Math.sqrt(rms / SIZE);
+            if (rms < 0.01) return -1; // Segnale troppo debole / silenzio
+
+            let r1 = 0, r2 = SIZE - 1, thres = 0.2;
+            for (let i = 0; i < SIZE / 2; i++) {
+                if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+            }
+            for (let i = 1; i < SIZE / 2; i++) {
+                if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
+            }
+
+            buf = buf.slice(r1, r2);
+            SIZE = buf.length;
+
+            let c = new Array(SIZE).fill(0);
+            for (let i = 0; i < SIZE; i++) {
+                for (let j = 0; j < SIZE - i; j++) {
+                    c[i] = c[i] + buf[j] * buf[j + i];
+                }
+            }
+
+            let d = 0;
+            while (c[d] > c[d + 1]) d++;
+            let maxval = -1, maxpos = -1;
+            for (let i = d; i < SIZE; i++) {
+                if (c[i] > maxval) {
+                    maxval = c[i];
+                    maxpos = i;
+                }
+            }
+            let T0 = maxpos;
+
+            let x1 = c[T0 - 1], x2 = c[T0], x3 = c[T0 + 1];
+            let a = (x1 + x3 - 2 * x2) / 2;
+            let b = (x3 - x1) / 2;
+            if (a) T0 = T0 - b / (2 * a);
+
+            return sampleRate / T0;
+        }
+
+        // --- GESTIONE STORAGE & AGGIUNTA ---
+        function loadCustomSongs() {
+            try {
+                const custom = JSON.parse(localStorage.getItem('songbook_custom')) || [];
+                custom.forEach(song => {
+                    if (song.lang === 'it') italianSongs.push(song);
+                    else foreignSongs.push(song);
+                });
+            } catch(e){}
+        }
+
+        function toggleAddPanel() {
+            const panel = document.getElementById('addSongPanel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+            document.getElementById('tunerPanel').style.display = 'none';
+            stopMicTuner();
+        }
+
+        function saveCustomSong() {
+            const title = document.getElementById('newTitle').value.trim();
+            const artist = document.getElementById('newArtist').value.trim();
+            const lang = document.getElementById('newLang').value;
+
+            if(!title || !artist) { alert("Inserisci sia il titolo che l'artista!"); return; }
+
+            const newSong = { title, artist, lang };
+            let custom = JSON.parse(localStorage.getItem('songbook_custom')) || [];
+            custom.push(newSong);
+            localStorage.setItem('songbook_custom', JSON.stringify(custom));
+
+            if(lang === 'it') italianSongs.push(newSong);
+            else foreignSongs.push(newSong);
+
+            document.getElementById('newTitle').value = '';
+            document.getElementById('newArtist').value = '';
+            toggleAddPanel();
+            populateArtistSelect();
+            updateCounters();
+            filterSongs();
+        }
+
+        function getFavorites() {
+            try { return JSON.parse(localStorage.getItem('songbook_favs')) || []; } catch (e) { return []; }
+        }
+
+        function saveFavorites(favs) {
+            try { localStorage.setItem('songbook_favs', JSON.stringify(favs)); } catch (e) {}
+        }
+
+        function getSetlist() {
+            try { return JSON.parse(localStorage.getItem('songbook_setlist')) || []; } catch (e) { return []; }
+        }
+
+        function saveSetlist(setlist) {
+            try { localStorage.setItem('songbook_setlist', JSON.stringify(setlist)); } catch (e) {}
+        }
+
+        function getSongKey(song) { return `${song.artist} - ${song.title}`; }
+
+        function toggleFavorite(songKey) {
+            let favs = getFavorites();
+            const idx = favs.indexOf(songKey);
+            if (idx > -1) favs.splice(idx, 1);
+            else favs.push(songKey);
+            saveFavorites(favs);
+            updateCounters();
+            filterSongs();
+        }
+
+        function toggleSetlist(songKey) {
+            let setlist = getSetlist();
+            const idx = setlist.indexOf(songKey);
+            if (idx > -1) setlist.splice(idx, 1);
+            else setlist.push(songKey);
+            saveSetlist(setlist);
+            updateCounters();
+            filterSongs();
+        }
+
+        // --- STAGE TOOLS (Wake Lock, Metronome, Zoom) ---
+        let wakeLock = null;
+
+async function toggleWakeLock() {
+    if (!('wakeLock' in navigator)) { 
+        alert("Wake Lock non supportato su questo browser (o serve una connessione HTTPS)"); 
+        return; 
+    }
+
+    const btn = document.getElementById('wakeBtn');
+
+    if (wakeLock !== null) {
+        // Disattiva Wake Lock se è già attivo
+        await wakeLock.release();
+        wakeLock = null;
+        btn.classList.remove('active');
+    } else {
+        // Attiva Wake Lock
+        await requestWakeLock();
+    }
+}
+
+async function requestWakeLock() {
+    const btn = document.getElementById('wakeBtn');
+    try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        btn.classList.add('active');
+
+        // Se il blocco viene rilasciato dal sistema operativo (es. schermo spento)
+        wakeLock.addEventListener('release', () => {
+            if (!document.hidden) {
+                btn.classList.remove('active');
+                wakeLock = null;
+            }
+        });
+    } catch (err) {
+        btn.classList.remove('active');
+        wakeLock = null;
+    }
+}
+
+// Re-invoca il Wake Lock automaticamente quando l'utente torna sulla pagina/scheda
+document.addEventListener('visibilitychange', async () => {
+    const btn = document.getElementById('wakeBtn');
+    if (wakeLock !== null && document.visibilityState === 'visible') {
+        await requestWakeLock();
+    }
+});
+
+        function changeZoom(delta) {
+            currentZoom = Math.max(12, Math.min(22, currentZoom + delta));
+            document.documentElement.style.setProperty('--card-font-size', currentZoom + 'px');
+        }
+
+        let audioCtx = null;
+        let isMetroRunning = false;
+        let metroTimer = null;
+
+        function toggleMetronome() {
+            if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            isMetroRunning = !isMetroRunning;
+            const btn = document.getElementById('metroPlayBtn');
+            if(isMetroRunning) {
+                btn.textContent = '⏹️ BPM';
+                btn.style.backgroundColor = '#e53935';
+                runMetro();
+            } else {
+                btn.textContent = '▶️ BPM';
+                btn.style.backgroundColor = '#2a2a2a';
+                clearInterval(metroTimer);
+            }
+        }
+
+        function runMetro() {
+            clearInterval(metroTimer);
+            const bpm = parseInt(document.getElementById('bpmRange').value);
+            const interval = (60 / bpm) * 1000;
+            playClick();
+            metroTimer = setInterval(playClick, interval);
+        }
+
+        function playClick() {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.value = 1000;
+            gain.gain.value = 0.3;
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.04);
+
+            const flash = document.getElementById('metroFlash');
+            flash.style.opacity = '1';
+            setTimeout(() => flash.style.opacity = '0.2', 80);
+        }
+
+        function updateBpm(val) {
+            document.getElementById('bpmVal').textContent = val;
+            if(isMetroRunning) runMetro();
+        }
+
+        // --- FILTRI E RENDERING ---
+        function updateCounters() {
+            document.getElementById('allCount').textContent = italianSongs.length + foreignSongs.length;
+            document.getElementById('itCount').textContent = italianSongs.length;
+            document.getElementById('forCount').textContent = foreignSongs.length;
+            document.getElementById('favCount').textContent = getFavorites().length;
+            document.getElementById('setlistCount').textContent = getSetlist().length;
+        }
+
+        function setMainFilter(filter) {
+            activeMainFilter = filter;
+            document.getElementById('tabAll').classList.toggle('active', filter === 'all');
+            document.getElementById('tabFav').classList.toggle('active', filter === 'fav');
+            document.getElementById('tabSetlist').classList.toggle('active', filter === 'setlist');
+            filterSongs();
+        }
+
+        function setLangFilter(lang) {
+            selectedLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
+            });
+            filterSongs();
+        }
+
+        function populateArtistSelect() {
+            const select = document.getElementById('artistSelect');
+            select.innerHTML = '<option value="">🎤 Tutti gli Artisti (Mostra Tutti)</option>';
+            const allSongs = [...italianSongs, ...foreignSongs];
+            const artists = [...new Set(allSongs.map(s => s.artist))].sort((a, b) => a.localeCompare(b));
+            artists.forEach(artist => {
+                const opt = document.createElement('option');
+                opt.value = artist;
+                opt.textContent = artist;
+                select.appendChild(opt);
+            });
+        }
+
+        function buildAlphabetNav() {
+            const letters = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+            let navIt = "", navFor = "";
+            letters.forEach(letter => {
+                navIt += `<a href="#" onclick="scrollToLetter('it', '${letter}'); return false;">${letter}</a>`;
+                navFor += `<a href="#" onclick="scrollToLetter('for', '${letter}'); return false;">${letter}</a>`;
+            });
+            document.getElementById('nav-it').innerHTML = navIt;
+            document.getElementById('nav-for').innerHTML = navFor;
+        }
+
+        function scrollToLetter(type, letter) {
+            const list = type === 'it' ? italianSongs : foreignSongs;
+            const target = list.find(s => {
+                const first = s.title.charAt(0).toUpperCase();
+                return letter === '#' ? !isNaN(first) : first === letter;
+            });
+            if (target) {
+                const el = document.getElementById(`song-${type}-${target.title.replace(/[^a-zA-Z0-9]/g, '')}`);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function createCardHtml(song, type, isFav, isInSetlist) {
+            const cleanId = `song-${type}-${song.title.replace(/[^a-zA-Z0-9]/g, '')}`;
+            const songKey = getSongKey(song);
+
+            const urlChordsAc = `https://duckduckgo.com/?q=%5Csite:tabs.ultimate-guitar.com+${encodeURIComponent(song.artist + ' ' + song.title + ' acoustic chords')}`;
+            const urlChordsStd = `https://duckduckgo.com/?q=%5Csite:tabs.ultimate-guitar.com+${encodeURIComponent(song.artist + ' ' + song.title + ' chords')}`;
+            const urlTab = `https://duckduckgo.com/?q=%5Csite:tabs.ultimate-guitar.com+${encodeURIComponent(song.artist + ' ' + song.title + ' tab')}`;
+            const urlLyrics = `https://duckduckgo.com/?q=${encodeURIComponent('testo ' + song.artist + ' ' + song.title)}`;
+            const urlAudioAc = `https://www.youtube.com/results?search_query=${encodeURIComponent(song.artist + ' ' + song.title + ' acoustic live')}`;
+            const urlAudioStd = `https://www.youtube.com/results?search_query=${encodeURIComponent(song.artist + ' ' + song.title)}`;
+
+            return `
+                <div class="song-card card-${type}" id="${cleanId}">
+                    <div class="card-header">
+                        <div class="song-title">${song.title}</div>
+                        <div class="action-stars">
+                            <button class="action-btn setlist-icon ${isInSetlist ? 'active' : ''}" onclick="toggleSetlist('${songKey.replace(/'/g, "\\'")}')" title="Aggiungi/Rimuovi da Scaletta">📋</button>
+                            <button class="action-btn fav-star ${isFav ? 'active' : ''}" onclick="toggleFavorite('${songKey.replace(/'/g, "\\'")}')" title="Aggiungi/Rimuovi Preferiti">★</button>
+                        </div>
+                    </div>
+                    <div class="song-artist">${song.artist}</div>
+                    <div class="button-group">
+                        <div class="button-row">
+                            <span class="row-label">📄 Spartito:</span>
+                            <div class="btn-container">
+                                <a class="btn btn-primary" href="${urlChordsAc}" target="_blank">Acustica</a>
+                                <a class="btn btn-secondary" href="${urlChordsStd}" target="_blank">Originale</a>
+                                <a class="btn btn-tab" href="${urlTab}" target="_blank">🎸 TAB</a>
+                            </div>
+                        </div>
+                        <div class="button-row">
+                            <span class="row-label">🎤 Per Canto:</span>
+                            <div class="btn-container">
+                                <a class="btn btn-singer" href="${urlLyrics}" target="_blank">🎤 Solo Testo</a>
+                            </div>
+                        </div>
+                        <div class="button-row">
+                            <span class="row-label">🎵 Ascolta:</span>
+                            <div class="btn-container">
+                                <a class="btn btn-primary" href="${urlAudioAc}" target="_blank">Acustica</a>
+                                <a class="btn btn-secondary" href="${urlAudioStd}" target="_blank">Originale</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderList(itList, forList) {
+            const container = document.getElementById('songList');
+            const favs = getFavorites();
+            const setlist = getSetlist();
+            let html = '';
+
+            if (itList.length > 0 && (selectedLang === 'all' || selectedLang === 'it')) {
+                html += `<div class="section-header header-it">🇮🇹 Musica Italiana</div>`;
+                itList.forEach(s => html += createCardHtml(s, 'it', favs.includes(getSongKey(s)), setlist.includes(getSongKey(s))));
+            }
+
+            if (forList.length > 0 && (selectedLang === 'all' || selectedLang === 'for')) {
+                html += `<div class="section-header header-for">🌎 Musica Straniera</div>`;
+                forList.forEach(s => html += createCardHtml(s, 'for', favs.includes(getSongKey(s)), setlist.includes(getSongKey(s))));
+            }
+
+            if (!html) {
+                html = `<p style="text-align:center; color:#888; margin-top:30px;">Nessuna canzone trovata</p>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function filterSongs() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const selectedArtist = document.getElementById('artistSelect').value.toLowerCase();
+            const favs = getFavorites();
+            const setlist = getSetlist();
+
+            const match = song => {
+                const key = getSongKey(song);
+                const matchesMain = (activeMainFilter === 'all') ||
+                                    (activeMainFilter === 'fav' && favs.includes(key)) ||
+                                    (activeMainFilter === 'setlist' && setlist.includes(key));
+                const matchesQuery = song.title.toLowerCase().includes(query) || song.artist.toLowerCase().includes(query);
+                const matchesArtist = !selectedArtist || song.artist.toLowerCase() === selectedArtist;
+                return matchesMain && matchesQuery && matchesArtist;
+            };
+
+            renderList(italianSongs.filter(match), foreignSongs.filter(match));
+        }
+
+        loadCustomSongs();
+        populateArtistSelect();
+        buildAlphabetNav();
+        updateCounters();
+        renderList(italianSongs, foreignSongs);
+    </script>
+</body>
+</html>
